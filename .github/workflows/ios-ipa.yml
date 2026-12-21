@@ -1,24 +1,77 @@
-name: Build iOS 
+name: iOS IPA Build
+
+'on':
+
+  workflow_dispatch:
+
+jobs:
+
+  build:
+
+    runs-on: macos-latest
+
+    steps:
+
       - name: Checkout
+
         uses: actions/checkout@v4
 
       - name: Setup Node
+
         uses: actions/setup-node@v4
+
         with:
-          node-version: 20
+
+          node-version: 22
 
       - name: Install dependencies
-        run: npm install
 
-      - name: Install Expo
-        run: npx expo install
+        run: npm ci
 
-      - name: Build iOS
-        run: npx expo prebuild --platform ios
+      - name: Expo prebuild
 
-      - name: Build IPA
+        run: npx expo prebuild --platform ios --no-install
+
+      - name: Install CocoaPods
+
         run: |
+
           cd ios
-          xcodebuild -workspace *.xcworkspace -scheme $(xcodebuild -list -json | python3 -c "import json,sys; print(json.load(sys.stdin)['project']['schemes'][0])") -configuration Release -sdk iphoneos -archivePath build/JARVIS.xcarchive archive CODE_SIGNING_ALLOWED=NO
 
+          pod install
 
+      - name: Build iOS app
+
+        run: |
+
+          set -o pipefail
+
+          cd ios
+
+          WORKSPACE=$(find . -maxdepth 1 -name "*.xcworkspace" | head -1)
+
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+
+          xcodebuild -workspace "$WORKSPACE" \
+
+            -scheme "$SCHEME" \
+
+            -configuration Release \
+
+            -sdk iphoneos \
+
+            -derivedDataPath build \
+
+            CODE_SIGNING_ALLOWED=NO \
+
+            build
+
+      - name: Upload build
+
+        uses: actions/upload-artifact@v4
+
+        with:
+
+          name: JARVIS-iOS-Build
+
+          path: ios/build/Build/Products/Release-iphoneos/
