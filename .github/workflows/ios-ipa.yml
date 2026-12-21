@@ -1,13 +1,4 @@
-
-name: Build iOS IPA
-
-on:
-  workflow_dispatch:
-
-jobs:
-  build:
-    runs-on: macos-latest
-    steps:
+name: Build iOS 
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -29,4 +20,5 @@ jobs:
         run: |
           cd ios
           xcodebuild -workspace *.xcworkspace -scheme $(xcodebuild -list -json | python3 -c "import json,sys; print(json.load(sys.stdin)['project']['schemes'][0])") -configuration Release -sdk iphoneos -archivePath build/JARVIS.xcarchive archive CODE_SIGNING_ALLOWED=NO
+
 
